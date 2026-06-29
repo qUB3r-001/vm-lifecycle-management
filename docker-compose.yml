@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  mock-openstack:
+    build:
+      context: ./mock_openstack
+    container_name: mock_openstack_node
+    ports:
+      - "8081:8081"
+    networks:
+      - cloud-network
+
+  orchestrator:
+    build:
+      context: ./orchestrator
+    container_name: platform_orchestrator
+    ports:
+      - "8080:8080"
+    environment:
+      - OPENSTACK_ENDPOINT=http://mock-openstack:8081
+    depends_on:
+      - mock-openstack
+    networks:
+      - cloud-network
+
+  dashboard:
+    build:
+      context: ./client
+    container_name: streamlit_console
+    ports:
+      - "8501:8501"
+    environment:
+      - ORCHESTRATOR_API=http://orchestrator:8080/orchestration
+    depends_on:
+      - orchestrator
+    networks:
+      - cloud-network
+
+networks:
+  cloud-network:
+    driver: bridge
